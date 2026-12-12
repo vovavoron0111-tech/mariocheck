@@ -12,6 +12,7 @@ from World_update_fun import (
     spawn_menu_platforms
 )
 from menu import get_menu_platform_plan
+from button_class import button, make_click_sound, update_hover, set_hand_cursor
 game_over = False
 score = 0
 timer = 0
@@ -90,16 +91,21 @@ jump_img = pygame.transform.scale(jump_img, (40, 40))
 jump_img1 = pygame.transform.scale(jump_img1, (40, 50))
 jump_img2 = pygame.transform.scale(jump_img2, (40, 50))
 
-
+start_button = button(start_button_img, (500, 415))
+exit_button = button(exit_button_img, (590, 380))
+rules_button = button(rules_button_img, (680, 345))
+menu_buttons = [start_button, exit_button, rules_button]
+click_sound = make_click_sound()
+cursor_is_hand = False
 
 
 
 
 sky1 = BackgroundSprite(0, 0, WIDTH, HEIGHT, sky_blue, 0.05, WIDTH)
 sky2 = BackgroundSprite(WIDTH, 0, WIDTH, HEIGHT, sky_blue, 0.05,WIDTH)
-hill1 = Hill(0, 360, 0.25, green, dark_green, WIDTH)
-hill2 = Hill(500, 370, 0.25, green, dark_green, WIDTH)
-hill3 = Hill(1000, 350, 0.25, green, dark_green, WIDTH)
+hill1 = Hill(0, 360, 0.9, green, dark_green, WIDTH)
+hill2 = Hill(500, 370, 0.9, green, dark_green, WIDTH)
+hill3 = Hill(1000, 350, 0.9, green, dark_green, WIDTH)
 cloud1 = Cloud(100, 80, 0.4, white, WIDTH)
 cloud2 = Cloud(450, 140, 0.4, white, WIDTH)
 cloud3 = Cloud(850, 90, 0.4, white, WIDTH)
@@ -230,8 +236,21 @@ running = True
 while running:
     clock.tick(FPS)
     for event in pygame.event.get():
-        if event.type == pygame.QUIT:
-            running = False
+        if game_state == "Menu":
+
+            if start_button.handle_event(event, click_sound):
+                game_state = "game"
+                set_hand_cursor(False)
+                cursor_is_hand = False
+            if exit_button.handle_event(event, click_sound):
+                pygame.time.wait(100)
+                running = False
+            if rules_button.handle_event(event, click_sound):
+                game_state = "Rules"
+                set_hand_cursor(False)
+                cursor_is_hand = False
+            if event.type == pygame.QUIT:
+                running = False
 
     if game_state == "Menu":
         menu_sprites.update()
@@ -239,14 +258,16 @@ while running:
         screen.blit(menu_img, (0, 0))
         menu_sprites.draw(screen)
         menu_platforms.draw(screen)
-        screen.blit(start_button_img, (450, 375))
-        screen.blit(exit_button_img, (540, 340))
-        screen.blit(rules_button_img, (630, 305))
+        update_hover(menu_buttons, pygame.mouse.get_pos())
+        for button in menu_buttons:
+            button.draw(screen)
+        hand_needed = any(button.hovered for button in menu_buttons)
+        if hand_needed != cursor_is_hand:
+            set_hand_cursor(hand_needed)
+            cursor_is_hand = hand_needed
 
-
-
-
-
+    if game_state == "Rules":
+        pygame.draw.rect(screen, (125, 125, 125))
     if game_state == "game":
         platforms.update()
         coins.update()
@@ -262,7 +283,7 @@ while running:
             world_offset += camera_dx
             move_world(camera_dx, world_sprites, background_sprites)
         spawn_all()
-        next_ground_x = ensure_f(
+        next_ground_x = ensure_ground(
             next_ground_x,
             world_offset,
             WIDTH,
