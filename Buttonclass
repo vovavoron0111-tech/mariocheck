@@ -1,0 +1,67 @@
+import pygame
+
+
+
+class button:
+    def __init__(self, image, center, hover_scale=1.1, press_scale=0.95):
+        self.image_normal = image
+        w, h = image.get_size()
+        self.image_hover = pygame.transform.smoothscale(
+            image, (int(w * hover_scale), int(h * hover_scale)))
+        self.image_pressed = pygame.transform.smoothscale(
+            image, (int(w * press_scale), int(h * press_scale)))
+        self.center = center
+        self.rect = image.get_rect(center=center)
+        self.mask = pygame.mask.from_surface(image)
+        self.hover = False
+        self.press = False
+
+    def draw(self, screen):
+        if self.press and self.hover:
+            image = self.image_press
+        elif self.hover:
+            image = self.image_hover
+        else:
+            image = self.image_normal
+        screen.blit(image, image.get_rect(center=self.center))
+
+    def is_under_mouse(self, mouse_pos):
+        if not self.rect.collidepoint(mouse_pos):
+            return False
+        local_x = mouse_pos[0] - self.rect.x
+        local_y = mouse_pos[1] - self.rect.y
+        return self.mask.get_at((local_x, local_y)) == 1
+
+    def handle_event(self, event, click_sound=None):
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and self.hover:
+            self.press = True
+        elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
+            was_pressed = self.press
+            self.press = False
+            if was_pressed and self.hover:
+                if click_sound is not None:
+                    click_sound.play()
+                return True
+        return False
+def set_hand_cursor(hand):
+    try:
+        if hand:
+            pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_HAND)
+        else:
+            pygame.mouse.set_cursor(pygame.SYSTEM_CURSOR_ARROW)
+    except pygame.error:
+        pass
+def update_hover(buttons, mouse_pos):
+    for button in buttons:
+        button.hovered = False
+    for button in reversed(buttons):
+        if button.is_under_mouse(mouse_pos):
+            button.hovered = True
+            break
+def make_click_sound():
+    try:
+        return pygame.mixer.Sound('Sounds/click.wav')
+    except pygame.error:
+        print(pygame.error)
+    except FileNotFoundError:
+        print(FileNotFoundError)
