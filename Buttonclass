@@ -18,7 +18,7 @@ class button:
 
     def draw(self, screen):
         if self.press and self.hover:
-            image = self.image_press
+            image = self.image_pressed
         elif self.hover:
             image = self.image_hover
         else:
@@ -53,14 +53,14 @@ def set_hand_cursor(hand):
         pass
 def update_hover(buttons, mouse_pos):
     for button in buttons:
-        button.hovered = False
+        button.hover = False
     for button in reversed(buttons):
         if button.is_under_mouse(mouse_pos):
-            button.hovered = True
+            button.hover = True
             break
 def make_click_sound():
     try:
-        return pygame.mixer.Sound('Sounds/click.wav')
+        return pygame.mixer.Sound('Sounds/1129.WAV')
     except pygame.error:
         print(pygame.error)
     except FileNotFoundError:
