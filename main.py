@@ -58,6 +58,7 @@ game_state = "Menu"
 start_button_img = pygame.image.load('Tiles/3start.png').convert_alpha()
 exit_button_img = pygame.image.load('Tiles/1exit.png').convert_alpha()
 rules_button_img = pygame.image.load('Tiles/2rules.png').convert_alpha()
+rules_exit_button_img = pygame.image.load('Tiles/exitbutton2.png').convert_alpha()
 menu_img = pygame.image.load('Tiles/MARIO.png').convert_alpha()
 ground_img = pygame.image.load('Tiles/ground.png').convert_alpha()
 platform_img = pygame.image.load('Tiles/platform.png').convert_alpha()
@@ -76,6 +77,7 @@ jump_img2 = pygame.image.load('Tiles/jump2.png').convert_alpha()
 start_button_img = pygame.transform.scale(start_button_img, (100, 80))
 exit_button_img = pygame.transform.scale(exit_button_img, (100, 80))
 rules_button_img = pygame.transform.scale(rules_button_img, (100, 80))
+rules_exit_button_img = pygame.transform.scale(rules_exit_button_img, (100, 80))
 menu_img = pygame.transform.scale(menu_img, (800, 600))
 ground_img = pygame.transform.scale(ground_img, (TILE_SIZE, TILE_SIZE))
 platform_img = pygame.transform.scale(platform_img, (TILE_SIZE, TILE_SIZE/2))
@@ -94,7 +96,9 @@ jump_img2 = pygame.transform.scale(jump_img2, (40, 50))
 start_button = button(start_button_img, (500, 415))
 exit_button = button(exit_button_img, (590, 380))
 rules_button = button(rules_button_img, (680, 345))
+rules_exit_button = button(rules_exit_button_img, (680, 500))
 menu_buttons = [start_button, exit_button, rules_button]
+rules_buttons = [rules_exit_button]
 click_sound = make_click_sound()
 cursor_is_hand = False
 
@@ -249,8 +253,12 @@ while running:
                 game_state = "Rules"
                 set_hand_cursor(False)
                 cursor_is_hand = False
-            if event.type == pygame.QUIT:
-                running = False
+        if rules_exit_button.handle_event(event, click_sound):
+            game_state = "Menu"
+            set_hand_cursor(False)
+            cursor_is_hand = False
+        if event.type == pygame.QUIT:
+            running = False
 
     if game_state == "Menu":
         menu_sprites.update()
@@ -261,13 +269,35 @@ while running:
         update_hover(menu_buttons, pygame.mouse.get_pos())
         for button in menu_buttons:
             button.draw(screen)
-        hand_needed = any(button.hovered for button in menu_buttons)
+        hand_needed = any(button.hover for button in menu_buttons)
         if hand_needed != cursor_is_hand:
             set_hand_cursor(hand_needed)
             cursor_is_hand = hand_needed
 
     if game_state == "Rules":
-        pygame.draw.rect(screen, (125, 125, 125))
+        menu_sprites.update()
+
+        screen.blit(menu_img, (0, 0))
+        menu_sprites.draw(screen)
+        menu_platforms.draw(screen)
+
+        overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+        overlay.fill((0, 0, 0, 200))
+        screen.blit(overlay, (0, 0))
+        rules_text = font.render("Bro I don't believe u don't ", True, white)
+        rules_text1 = font.render("know how to play Mario. Like come on", True, white)
+
+        rules_rect = rules_text.get_rect(center=(WIDTH // 2, HEIGHT // 2))
+        screen.blit(rules_text, rules_rect)
+        rules_rect1 = rules_text1.get_rect(center=(WIDTH // 2, HEIGHT // 2 + 50))
+        screen.blit(rules_text1, rules_rect1)
+        update_hover(rules_buttons, pygame.mouse.get_pos())
+        for button in rules_buttons:
+            button.draw(screen)
+        hand_needed = any(button.hover for button in rules_buttons)
+        if hand_needed != cursor_is_hand:
+            set_hand_cursor(hand_needed)
+            cursor_is_hand = hand_needed
     if game_state == "game":
         platforms.update()
         coins.update()
@@ -301,7 +331,7 @@ while running:
             score += coin.price
 
         if pygame.sprite.spritecollide(hero, enemies, True):
-            game_over = True
+            game_state = "game_over"
 
 
         timer += 1
@@ -317,7 +347,7 @@ while running:
         screen.blit(distance_text, (20, 60))
 
 
-    if game_over:
+    if game_state == "game_over":
         overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
         overlay.fill((0, 0, 0, 150))
         screen.blit(overlay, (0, 0))
